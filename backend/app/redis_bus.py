@@ -32,6 +32,7 @@ class RedisBus:
 
     def __init__(self) -> None:
         self._redis: Optional[aioredis.Redis] = None
+        self._pubsub_redis: Optional[aioredis.Redis] = None
         self._local_subscribers: Dict[str, Set[asyncio.Queue[dict]]] = defaultdict(set)
         self._local_rate_limits: Dict[str, Deque[float]] = defaultdict(deque)
         self._instance_id: str = str(uuid.uuid4())
@@ -55,24 +56,39 @@ class RedisBus:
                 decode_responses=True,
                 socket_connect_timeout=2.0,
                 socket_timeout=2.0,
+                socket_keepalive=True,
+            )
+            pubsub_client = aioredis.from_url(
+                settings.redis_url,
+                encoding="utf-8",
+                decode_responses=True,
+                socket_connect_timeout=2.0,
+                socket_timeout=None,  # Pub/Sub listen() blocks indefinitely between messages
+                socket_keepalive=True,
+                health_check_interval=30,
             )
             await client.ping()
+            await pubsub_client.ping()
             self._redis = client
+            self._pubsub_redis = pubsub_client
             self._redis_available = True
             logger.info("Connected to Redis bus (instance=%s)", self._instance_id)
         except Exception as exc:
             logger.warning("Redis unavailable (%s); using in-process pub/sub fallback.", exc)
             self._redis = None
+            self._pubsub_redis = None
             self._redis_available = False
 
     async def close(self) -> None:
-        if self._redis is not None:
-            try:
-                await self._redis.aclose()
-            except Exception:
-                pass
-            self._redis = None
-            self._redis_available = False
+        for client in (self._redis, self._pubsub_redis):
+            if client is not None:
+                try:
+                    await client.aclose()
+                except Exception:
+                    pass
+        self._redis = None
+        self._pubsub_redis = None
+        self._redis_available = False
 
     async def publish(self, match_id: str, payload: Dict[str, Any]) -> None:
         channel = match_channel(match_id)
@@ -101,15 +117,19 @@ class RedisBus:
         pubsub = None
         reader_task: Optional[asyncio.Task] = None
 
-        if self._redis is not None and self._redis_available:
+        if self._pubsub_redis is not None and self._redis_available:
             try:
-                pubsub = self._redis.pubsub()
+                pubsub = self._pubsub_redis.pubsub()
                 await pubsub.subscribe(channel)
 
                 async def _reader() -> None:
-                    try:
-                        async for message in pubsub.listen():
-                            if message is None or message.get("type") != "message":
+                    while True:
+                        try:
+                            message = await pubsub.get_message(
+                                ignore_subscribe_messages=True,
+                                timeout=10.0,
+                            )
+                            if message is None:
                                 continue
                             raw = message.get("data")
                             if not raw:
@@ -122,10 +142,13 @@ class RedisBus:
                                 queue.put_nowait(parsed)
                             except asyncio.QueueFull:
                                 pass
-                    except asyncio.CancelledError:
-                        raise
-                    except Exception as exc:
-                        logger.warning("Redis subscriber loop ended (%s)", exc)
+                        except asyncio.CancelledError:
+                            raise
+                        except (asyncio.TimeoutError, TimeoutError):
+                            continue
+                        except Exception as exc:
+                            logger.warning("Redis subscriber loop ended (%s)", exc)
+                            break
 
                 reader_task = asyncio.create_task(_reader())
             except Exception as exc:
