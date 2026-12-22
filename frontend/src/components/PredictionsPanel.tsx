@@ -1,0 +1,272 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { ApiError, Match, Prediction, api } from "../api/client";
+
+interface PredictionsPanelProps {
+  matchId: string;
+  match: Match | null;
+  token: string | null;
+  resetCounter: number;
+  onRequireAuth: () => void;
+  onSubmitted: () => void;
+}
+
+const BUCKETS: Array<{ value: "0-5" | "6-10" | "11+"; label: string }> = [
+  { value: "0-5", label: "0–5 runs" },
+  { value: "6-10", label: "6–10 runs" },
+  { value: "11+", label: "11+ runs" },
+];
+
+function isOverLocked(match: Match | null, innings: number, over: number): boolean {
+  if (!match) return false;
+  if (innings < match.current_innings) return true;
+  if (innings === match.current_innings && over <= match.current_over && match.last_seq > 0) {
+    return true;
+  }
+  return false;
+}
+
+function pickKey(innings: number, over: number): string {
+  return `${innings}:${over}`;
+}
+
+export const PredictionsPanel: React.FC<PredictionsPanelProps> = ({
+  matchId,
+  match,
+  token,
+  resetCounter,
+  onRequireAuth,
+  onSubmitted,
+}) => {
+  const maxOvers = match?.overs_per_innings ?? 5;
+  const [submittedKeys, setSubmittedKeys] = useState<Set<string>>(() => new Set());
+
+  // Reset tracked session picks when auth user logs out/changes or match loops
+  useEffect(() => {
+    if (!token) {
+      setSubmittedKeys(new Set());
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (resetCounter > 0) {
+      setSubmittedKeys(new Set());
+      setLastPrediction(null);
+      setMessage(null);
+      setUserPicked(false);
+    }
+  }, [resetCounter]);
+
+  const allOversLocked = useMemo(() => {
+    if (!match) return false;
+    if (match.status === "completed") return true;
+    const startOver = match.last_seq === 0 ? 1 : match.current_over + 1;
+    if (startOver <= match.overs_per_innings) return false;
+    if (match.current_innings === 1) return false;
+    return true;
+  }, [match]);
+
+  const suggested = useMemo(() => {
+    if (!match) return { innings: 1, over: 1 };
+
+    // Search forward from the next unlocked over in current innings, then next innings.
+    const startOver = match.last_seq === 0 ? 1 : match.current_over + 1;
+    for (let ov = startOver; ov <= match.overs_per_innings; ov += 1) {
+      if (!submittedKeys.has(pickKey(match.current_innings, ov))) {
+        return { innings: match.current_innings, over: ov };
+      }
+    }
+    if (match.current_innings === 1) {
+      for (let ov = 1; ov <= match.overs_per_innings; ov += 1) {
+        if (!submittedKeys.has(pickKey(2, ov))) {
+          return { innings: 2, over: ov };
+        }
+      }
+    }
+    return {
+      innings: match.current_innings,
+      over: Math.min(startOver, match.overs_per_innings),
+    };
+  }, [match, submittedKeys]);
+
+  const [innings, setInnings] = useState<number>(suggested.innings);
+  const [over, setOver] = useState<number>(suggested.over);
+  const [bucket, setBucket] = useState<"0-5" | "6-10" | "11+">("6-10");
+  const [userPicked, setUserPicked] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [lastPrediction, setLastPrediction] = useState<Prediction | null>(null);
+
+  useEffect(() => {
+    if (!match) return;
+    const currentLocked = isOverLocked(match, innings, over);
+    const currentAlreadyPredicted = submittedKeys.has(pickKey(innings, over));
+    if (!userPicked || currentLocked || currentAlreadyPredicted) {
+      setInnings(suggested.innings);
+      setOver(suggested.over);
+      if (userPicked && (currentLocked || currentAlreadyPredicted)) {
+        setUserPicked(false);
+      }
+    }
+  }, [match, suggested.innings, suggested.over, innings, over, userPicked, submittedKeys]);
+
+  const selectedLocked = isOverLocked(match, innings, over);
+  const selectedPredicted = submittedKeys.has(pickKey(innings, over));
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMessage(null);
+    if (!token) {
+      onRequireAuth();
+      return;
+    }
+    if (selectedLocked) {
+      setMessage({ type: "err", text: "Past & active overs are locked." });
+      return;
+    }
+    if (selectedPredicted) {
+      setMessage({ type: "err", text: "You already predicted this over." });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const pred = await api.submitPrediction(matchId, { innings, over, bucket }, token);
+      setLastPrediction(pred);
+      setSubmittedKeys((prev) => {
+        const next = new Set(prev);
+        next.add(pickKey(pred.innings, pred.over));
+        return next;
+      });
+      setUserPicked(false);
+      setMessage({
+        type: "ok",
+        text: `Locked in: Innings ${pred.innings}, Over ${pred.over} → ${pred.bucket}`,
+      });
+      onSubmitted();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 409 && err.message.toLowerCase().includes("already submitted")) {
+          setSubmittedKeys((prev) => {
+            const next = new Set(prev);
+            next.add(pickKey(innings, over));
+            return next;
+          });
+        }
+        setMessage({ type: "err", text: err.message });
+      } else {
+        setMessage({ type: "err", text: "Could not submit prediction." });
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <section className="card" aria-label="Over predictions">
+      <div className="card-header">
+        <h3>Predict Over Runs</h3>
+        <span className="muted-note">10 pts exact · 3 pts adjacent</span>
+      </div>
+
+      <p className="helper-note">Past &amp; active overs are locked. 1 prediction per over.</p>
+
+      {allOversLocked ? (
+        <p className="inline-warning" role="status">
+          All overs in this innings are locked — waiting for match reset.
+        </p>
+      ) : (
+      <form onSubmit={handleSubmit} className="form-stack">
+        <div className="grid-2">
+          <label className="field-label">
+            <span>Innings</span>
+            <select
+              value={innings}
+              onChange={(e) => {
+                setUserPicked(true);
+                setInnings(Number(e.target.value));
+                setMessage(null);
+              }}
+              aria-label="Select innings"
+            >
+              <option value={1} disabled={Boolean(match && match.current_innings > 1)}>
+                Innings 1{match && match.current_innings > 1 ? " (Locked)" : ""}
+              </option>
+              <option value={2}>Innings 2</option>
+            </select>
+          </label>
+
+          <label className="field-label">
+            <span>Over</span>
+            <select
+              value={over}
+              onChange={(e) => {
+                setUserPicked(true);
+                setOver(Number(e.target.value));
+                setMessage(null);
+              }}
+              aria-label="Select over"
+            >
+              {Array.from({ length: maxOvers }, (_, idx) => idx + 1).map((ov) => {
+                const locked = isOverLocked(match, innings, ov);
+                const predicted = submittedKeys.has(pickKey(innings, ov));
+                return (
+                  <option key={ov} value={ov} disabled={locked || predicted}>
+                    Over {ov}
+                    {locked ? " — Locked" : predicted ? " — Predicted" : ""}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        </div>
+
+        <fieldset className="bucket-fieldset">
+          <legend className="field-legend">Runs bucket</legend>
+          <div className="bucket-row" role="group" aria-label="Predicted runs bucket">
+            {BUCKETS.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                className={bucket === item.value ? "bucket-btn active" : "bucket-btn"}
+                onClick={() => setBucket(item.value)}
+                aria-pressed={bucket === item.value}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        {message && (
+          <p className={message.type === "ok" ? "inline-success" : "inline-error"} role="status">
+            {message.text}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          className="btn-primary"
+          disabled={loading || (Boolean(token) && (selectedLocked || selectedPredicted))}
+        >
+          {!token
+            ? "Sign in to Predict"
+            : selectedPredicted
+            ? "Predicted (Locked)"
+            : selectedLocked
+            ? "Over Locked"
+            : loading
+            ? "Submitting..."
+            : `Lock Prediction (${innings === 2 ? "Inn 2 · " : ""}Over ${over})`}
+        </button>
+
+        {lastPrediction && (
+          <p className="muted-note tabular">
+            Last pick: Inn {lastPrediction.innings}, Over {lastPrediction.over} (
+            {lastPrediction.bucket})
+          </p>
+        )}
+      </form>
+      )}
+    </section>
+  );
+};

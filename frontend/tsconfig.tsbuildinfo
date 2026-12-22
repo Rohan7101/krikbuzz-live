@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/api/client.ts","./src/components/askmatch.tsx","./src/components/authmodal.tsx","./src/components/ballfeed.tsx","./src/components/chatpanel.tsx","./src/components/leaderboard.tsx","./src/components/predictionspanel.tsx","./src/components/scoreboard.tsx","./src/hooks/usematchws.ts"],"version":"5.9.3"}
