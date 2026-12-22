@@ -42,9 +42,10 @@ class Settings(BaseSettings):
     seed_fan_name: str = "Demo Fan"
 
     openrouter_api_key: str = ""
-    openrouter_model: str = "nvidia/nemotron-3.5-lightning:free"
+    openrouter_model: str = "nvidia/nemotron-3.5-super-vl:free"
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_timeout_seconds: float = 6.0
+    openrouter_reasoning_enabled: bool = False
 
     chat_rate_limit_max: int = 5
     chat_rate_limit_window_seconds: int = 10

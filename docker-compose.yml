@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-krikbuzz_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-krikbuzz}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -18,7 +18,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -45,7 +45,7 @@ services:
       SEED_FAN_PASSWORD: ${SEED_FAN_PASSWORD:-FanPass123!}
       SEED_FAN_NAME: ${SEED_FAN_NAME:-Demo Fan}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-lightning:free}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-super-vl:free}
       ENVIRONMENT: ${ENVIRONMENT:-development}
     ports:
       - "8001:8000"
@@ -73,7 +73,7 @@ services:
       DEMO_MATCH_ID: demo
       DEMO_OVERS_PER_INNINGS: ${DEMO_OVERS_PER_INNINGS:-5}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-lightning:free}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-super-vl:free}
       ENVIRONMENT: ${ENVIRONMENT:-development}
     ports:
       - "8002:8000"
