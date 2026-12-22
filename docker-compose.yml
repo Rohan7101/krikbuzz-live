@@ -1,0 +1,104 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-krikbuzz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-krikbuzz_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-krikbuzz}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-krikbuzz} -d ${POSTGRES_DB:-krikbuzz}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api-1:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-krikbuzz}:${POSTGRES_PASSWORD:-krikbuzz_dev_password}@postgres:5432/${POSTGRES_DB:-krikbuzz}
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-in-production-32chars}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      ENABLE_SIMULATOR: "true"
+      SIMULATOR_INTERVAL_SECONDS: ${SIMULATOR_INTERVAL_SECONDS:-2.5}
+      DEMO_MATCH_ID: demo
+      DEMO_OVERS_PER_INNINGS: ${DEMO_OVERS_PER_INNINGS:-5}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@krikbuzz.live}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-AdminPass123!}
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Match Admin}
+      SEED_FAN_EMAIL: ${SEED_FAN_EMAIL:-fan@krikbuzz.live}
+      SEED_FAN_PASSWORD: ${SEED_FAN_PASSWORD:-FanPass123!}
+      SEED_FAN_NAME: ${SEED_FAN_NAME:-Demo Fan}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-lightning:free}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api-2:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-krikbuzz}:${POSTGRES_PASSWORD:-krikbuzz_dev_password}@postgres:5432/${POSTGRES_DB:-krikbuzz}
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-in-production-32chars}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      ENABLE_SIMULATOR: "false"
+      DEMO_MATCH_ID: demo
+      DEMO_OVERS_PER_INNINGS: ${DEMO_OVERS_PER_INNINGS:-5}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-lightning:free}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      VITE_API_BASE_URL: http://localhost:8001
+      VITE_WS_BASE_URL: ws://localhost:8001
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api-1
+
+volumes:
+  pg_data:
