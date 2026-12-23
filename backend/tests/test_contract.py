@@ -287,3 +287,27 @@ def test_grounded_ask_and_refusal(client: TestClient):
     assert refusal.status_code == 200
     r_text = refusal.json()["answer"].lower()
     assert "cannot answer" in r_text or "not available" in r_text
+
+
+def test_database_url_normalization_uses_psycopg_v3():
+    from app.db import _build_engine, normalize_database_url
+
+    u1 = normalize_database_url(
+        "postgres://user:pass@host.neon.tech:5432/neondb?sslmode=require&channel_binding=require"
+    )
+    assert u1 == "postgresql+psycopg://user:pass@host.neon.tech:5432/neondb?sslmode=require"
+
+    u2 = normalize_database_url("postgresql://user:pass@localhost:5432/krikbuzz?sslmode=require")
+    assert u2 == "postgresql+psycopg://user:pass@localhost:5432/krikbuzz?sslmode=require"
+
+    for raw in (
+        "postgres://user:pass@localhost:5432/db?sslmode=require",
+        "postgresql://user:pass@localhost:5432/db?sslmode=require&channel_binding=require",
+    ):
+        eng = _build_engine(raw)
+        try:
+            assert eng.dialect.driver == "psycopg"
+            assert "sslmode=require" in str(eng.url)
+            assert "channel_binding" not in str(eng.url)
+        finally:
+            eng.dispose()
