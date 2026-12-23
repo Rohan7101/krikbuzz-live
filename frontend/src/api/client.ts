@@ -209,17 +209,20 @@ export function normalizeApiError(
   return { message: fallback, fieldErrors };
 }
 
-const API_BASE =
+const RAW_API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || "http://localhost:8001";
-const WS_BASE =
+const API_BASE = RAW_API_BASE.trim().replace(/\/+$/, "").replace(/\/api$/i, "");
+
+const RAW_WS_BASE =
   (import.meta.env.VITE_WS_BASE_URL as string | undefined) ||
   (API_BASE.startsWith("http")
     ? API_BASE.replace(/^http/, "ws")
     : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`);
+const WS_BASE = RAW_WS_BASE.trim().replace(/\/+$/, "").replace(/\/ws$/i, "");
 
 export function getWsUrl(matchId: string, since: number): string {
   const params = new URLSearchParams({ matchId, since: String(since) });
-  return `${WS_BASE.replace(/\/$/, "")}/ws?${params.toString()}`;
+  return `${WS_BASE}/ws?${params.toString()}`;
 }
 
 async function request<T>(
