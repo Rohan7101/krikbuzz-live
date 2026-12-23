@@ -164,6 +164,28 @@ def score_completed_over(
     return scored_count
 
 
+def get_user_predictions(
+    db: Session,
+    match_id: str,
+    user_id: int,
+) -> List[Prediction]:
+    match = db.execute(select(Match.id).where(Match.id == match_id)).scalar_one_or_none()
+    if match is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Match '{match_id}' not found.",
+        )
+    return (
+        db.execute(
+            select(Prediction)
+            .where(Prediction.match_id == match_id, Prediction.user_id == user_id)
+            .order_by(Prediction.innings.asc(), Prediction.over.asc())
+        )
+        .scalars()
+        .all()
+    )
+
+
 def get_leaderboard(db: Session, match_id: str) -> List[LeaderboardEntry]:
     match = db.execute(select(Match.id).where(Match.id == match_id)).scalar_one_or_none()
     if match is None:

@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+from typing import List
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.db import get_db
 from app.models import User
-from app.prediction_service import create_prediction, get_leaderboard
+from app.prediction_service import (
+    create_prediction,
+    get_leaderboard,
+    get_user_predictions,
+)
 from app.redis_bus import bus
 from app.schemas import LeaderboardResponse, PredictionOut, PredictionRequest
 
@@ -44,6 +50,16 @@ async def submit_prediction(
         },
     )
     return PredictionOut.model_validate(prediction)
+
+
+@router.get("/{match_id}/predictions", response_model=List[PredictionOut])
+def fetch_my_predictions(
+    match_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> List[PredictionOut]:
+    preds = get_user_predictions(db=db, match_id=match_id, user_id=user.id)
+    return [PredictionOut.model_validate(p) for p in preds]
 
 
 @router.get("/{match_id}/leaderboard", response_model=LeaderboardResponse)

@@ -19,7 +19,7 @@ from app.ai_service import (
 from app.auth import hash_password
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import Ball, InningsSummary, Match, User
+from app.models import Ball, InningsSummary, Match, Prediction, User
 from app.prediction_service import get_leaderboard, score_completed_over
 from app.redis_bus import bus
 from app.schemas import BallOut, ScoreSnapshot
@@ -178,6 +178,10 @@ async def advance_match_one_ball(
     if match.status == "completed":
         _reset_demo_match(db, match)
         await bus.publish(match_id, {"type": "match_reset", "matchId": match_id})
+        await bus.publish(
+            match_id,
+            {"type": "leaderboard", "matchId": match_id, "leaderboard": []},
+        )
         stmt = select(Match).where(Match.id == match_id)
         if _is_postgres(db):
             stmt = stmt.with_for_update()
@@ -364,9 +368,10 @@ async def advance_match_one_ball(
 
 
 def _reset_demo_match(db: Session, match: Match) -> None:
-    """Reset the demo match so it loops continuously."""
+    """Reset the demo match (including prior-cycle predictions) so it loops cleanly."""
     db.query(Ball).filter(Ball.match_id == match.id).delete()
     db.query(InningsSummary).filter(InningsSummary.match_id == match.id).delete()
+    db.query(Prediction).filter(Prediction.match_id == match.id).delete()
     match.status = "live"
     match.current_innings = 1
     match.batting_team = match.team_a
@@ -375,7 +380,7 @@ def _reset_demo_match(db: Session, match: Match) -> None:
     match.target = None
     match.result_text = None
     db.commit()
-    logger.info("Looped and reset demo match '%s'.", match.id)
+    logger.info("Looped and reset demo match '%s' (balls, summaries, predictions cleared).", match.id)
 
 
 async def simulator_loop(stop_event: asyncio.Event) -> None:
