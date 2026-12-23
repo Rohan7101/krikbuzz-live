@@ -506,12 +506,40 @@ a:focus-visible {
 
 .latest-ticker {
   margin-top: 1.05rem;
-  padding-top: 0.85rem;
+  padding-top: 0.9rem;
   border-top: 1px solid var(--border);
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 0.7rem;
   font-size: 0.89rem;
+}
+
+.ticker-main {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.recent-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.strip-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.strip-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 .ticker-tag {
@@ -600,15 +628,49 @@ a:focus-visible {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 600px;
+  max-height: 540px;
   overflow-y: auto;
+  padding-right: 0.25rem;
 }
 
 .ball-item {
   display: flex;
   gap: 0.9rem;
-  padding: 0.85rem 0.15rem;
+  padding: 0.85rem 0.5rem;
   border-bottom: 1px solid var(--border-subtle);
+  border-left: 2px solid transparent;
+  transition: background-color 0.15s ease;
+}
+
+.ball-item.is-latest {
+  background: var(--accent-tint);
+  border-left-color: var(--accent-text);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  margin-bottom: 0.15rem;
+}
+
+.ball-pill.sm {
+  min-width: 26px;
+  height: 23px;
+  padding: 0 0.38rem;
+  font-size: 0.7rem;
+}
+
+.lb-leader td {
+  background: var(--accent-tint);
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--accent-text);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
 .ball-item:first-child {

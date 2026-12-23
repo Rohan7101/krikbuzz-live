@@ -167,6 +167,7 @@ export const App: React.FC = () => {
 
         <Scoreboard
           match={match}
+          balls={balls}
           latestBall={latestBall}
           loading={loading}
           isAdmin={user?.role === "admin"}
@@ -182,6 +183,7 @@ export const App: React.FC = () => {
               currentInnings={match?.current_innings ?? 1}
               loading={loading}
             />
+            <AskMatch matchId={MATCH_ID} />
           </div>
 
           <aside className="col-side">
@@ -202,7 +204,6 @@ export const App: React.FC = () => {
               onRequireAuth={() => setAuthModalOpen(true)}
               onMessageSent={addChatMessage}
             />
-            <AskMatch matchId={MATCH_ID} />
           </aside>
         </div>
       </main>

@@ -280,6 +280,13 @@ export const api = {
       `/api/matches/${encodeURIComponent(matchId)}/balls?since=${since}`
     ),
 
+  getMyPredictions: (matchId: string, token: string) =>
+    request<Prediction[]>(
+      `/api/matches/${encodeURIComponent(matchId)}/predictions`,
+      {},
+      token
+    ),
+
   submitPrediction: (
     matchId: string,
     payload: { innings: number; over: number; bucket: "0-5" | "6-10" | "11+" },

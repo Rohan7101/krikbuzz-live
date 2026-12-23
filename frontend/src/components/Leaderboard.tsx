@@ -38,8 +38,10 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ entries, loading }) =>
             </thead>
             <tbody>
               {entries.map((entry) => (
-                <tr key={entry.user_id}>
-                  <td className="tabular">{entry.rank}</td>
+                <tr key={entry.user_id} className={entry.rank === 1 ? "lb-leader" : undefined}>
+                  <td className="tabular">
+                    {entry.rank === 1 ? <span className="rank-badge">1</span> : entry.rank}
+                  </td>
                   <td>{entry.name}</td>
                   <td className="num tabular">{entry.exact_hits}</td>
                   <td className="num pts-cell tabular">{entry.points}</td>

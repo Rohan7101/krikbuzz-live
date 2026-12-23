@@ -76,10 +76,13 @@ export const BallFeed: React.FC<BallFeedProps> = ({
         <p className="empty-state">Waiting for the first delivery...</p>
       ) : (
         <ul className="ball-list" aria-live="polite" aria-relevant="additions">
-          {orderedBalls.map((ball) => {
+          {orderedBalls.map((ball, index) => {
             const badge = ballBadge(ball);
             return (
-              <li key={ball.seq} className="ball-item">
+              <li
+                key={ball.seq}
+                className={index === 0 ? "ball-item is-latest" : "ball-item"}
+              >
                 <div className="ball-left">
                   <span className={badge.className} aria-label={`Outcome ${badge.label}`}>
                     {badge.label}
