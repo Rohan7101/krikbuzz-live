@@ -89,9 +89,9 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
         <div>
           <span className="batting-team">{battingTeam}</span>
           <div className="runs-wickets tabular">
-            <span className="big-runs">{score.runs}</span>
+            <span className="big-runs tabular">{score.runs}</span>
             <span className="slash">/</span>
-            <span className="big-wickets">{score.wickets}</span>
+            <span className="big-wickets tabular">{score.wickets}</span>
           </div>
         </div>
 

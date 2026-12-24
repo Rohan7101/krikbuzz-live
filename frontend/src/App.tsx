@@ -104,16 +104,20 @@ export const App: React.FC = () => {
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand-group">
-            <div className="brand">
-              <span className="brand-dot" aria-hidden="true" />
-              <h1>Krikbuzz Live</h1>
-            </div>
-            <span className={`ws-badge ws-${wsStatus}`} role="status" aria-live="polite">
-              <span className="dot" aria-hidden="true" />
-              {statusText(wsStatus)}
-            </span>
+        <div className="brand-group">
+          <div className="brand">
+            <span className="brand-dot" aria-hidden="true" />
+            <h1>Krikbuzz Live</h1>
           </div>
+          <span
+            className={`ws-badge ws-${wsStatus} tabular`}
+            role="status"
+            aria-live="polite"
+          >
+            <span className="dot" aria-hidden="true" />
+            {statusText(wsStatus)}
+          </span>
+        </div>
 
           <nav className="topbar-actions" aria-label="Account and display controls">
             <button
@@ -159,11 +163,13 @@ export const App: React.FC = () => {
       </header>
 
       <main className="container">
-        {displayedError && (
-          <div className="error-banner" role="alert">
-            {displayedError}
-          </div>
-        )}
+        <div className="status-banner-slot" aria-live="polite">
+          {displayedError && (
+            <div className="error-banner" role="alert">
+              {displayedError}
+            </div>
+          )}
+        </div>
 
         <Scoreboard
           match={match}

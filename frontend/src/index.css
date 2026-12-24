@@ -246,7 +246,10 @@ a:focus-visible {
 .ws-badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.36rem;
+  min-width: 7.4rem;
+  min-height: 1.5rem;
   font-size: 0.67rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -257,6 +260,7 @@ a:focus-visible {
   background: var(--surface-secondary);
   color: var(--text-muted);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .ws-badge .dot {
@@ -290,10 +294,20 @@ a:focus-visible {
   width: 100%;
   max-width: 1220px;
   margin: 0 auto;
-  padding: 1.75rem 1rem 2.75rem;
+  padding: 0.65rem 1rem 2.75rem;
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
+}
+
+.status-banner-slot {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.status-banner-slot .error-banner {
+  width: 100%;
 }
 
 .main-grid {
@@ -368,6 +382,7 @@ a:focus-visible {
   background: var(--surface);
   border: 1px solid var(--border);
   padding: 1.35rem 1.45rem;
+  min-height: 300px;
 }
 
 .scoreboard-top {
@@ -442,6 +457,7 @@ a:focus-visible {
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .slash {
@@ -455,6 +471,7 @@ a:focus-visible {
   font-size: clamp(2rem, 4.5vw, 2.45rem);
   font-weight: 700;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .score-metrics {
@@ -512,12 +529,14 @@ a:focus-visible {
   flex-direction: column;
   gap: 0.7rem;
   font-size: 0.89rem;
+  min-height: 4.9rem;
 }
 
 .ticker-main {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  min-height: 2.45rem;
 }
 
 .recent-strip {
@@ -624,18 +643,27 @@ a:focus-visible {
 }
 
 /* Ball-by-Ball Commentary */
+.ball-feed-scroll {
+  height: 50vh;
+  min-height: 280px;
+  max-height: 540px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  padding-right: 0.25rem;
+}
+
 .ball-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 540px;
-  overflow-y: auto;
-  padding-right: 0.25rem;
 }
 
 .ball-item {
   display: flex;
+  align-items: flex-start;
   gap: 0.9rem;
+  min-height: 4.75rem;
   padding: 0.85rem 0.5rem;
   border-bottom: 1px solid var(--border-subtle);
   border-left: 2px solid transparent;
@@ -646,7 +674,6 @@ a:focus-visible {
   background: var(--accent-tint);
   border-left-color: var(--accent-text);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  margin-bottom: 0.15rem;
 }
 
 .ball-pill.sm {
@@ -673,13 +700,8 @@ a:focus-visible {
   font-weight: 800;
 }
 
-.ball-item:first-child {
-  padding-top: 0.2rem;
-}
-
 .ball-item:last-child {
   border-bottom: none;
-  padding-bottom: 0.15rem;
 }
 
 .ball-left {
@@ -1121,10 +1143,13 @@ a:focus-visible {
 
 /* Status Banners */
 .error-banner {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
   background: var(--danger-bg);
   border: 1px solid var(--danger-border);
   color: var(--danger-text);
-  padding: 0.7rem 0.95rem;
+  padding: 0.6rem 0.95rem;
   border-radius: var(--radius-sm);
   font-size: 0.87rem;
 }
@@ -1269,16 +1294,21 @@ a:focus-visible {
     padding: 0.7rem 0.9rem;
   }
   .container {
-    padding: 0.85rem 0.8rem 2rem;
+    padding: 0.5rem 0.8rem 2rem;
   }
   .card {
     padding: 1rem;
   }
   .scoreboard-card {
     padding: 1.05rem;
+    min-height: 390px;
   }
   .metric-box {
     min-width: 82px;
     padding: 0.48rem 0.68rem;
+  }
+  .ball-feed-scroll {
+    height: 50vh;
+    max-height: 50vh;
   }
 }

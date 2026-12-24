@@ -66,45 +66,47 @@ export const BallFeed: React.FC<BallFeedProps> = ({
         </div>
       )}
 
-      {loading && orderedBalls.length === 0 ? (
-        <div className="stack-sm" aria-busy="true">
-          <div className="skeleton skeleton-row" />
-          <div className="skeleton skeleton-row" />
-          <div className="skeleton skeleton-row" />
-        </div>
-      ) : orderedBalls.length === 0 ? (
-        <p className="empty-state">Waiting for the first delivery...</p>
-      ) : (
-        <ul className="ball-list" aria-live="polite" aria-relevant="additions">
-          {orderedBalls.map((ball, index) => {
-            const badge = ballBadge(ball);
-            return (
-              <li
-                key={ball.seq}
-                className={index === 0 ? "ball-item is-latest" : "ball-item"}
-              >
-                <div className="ball-left">
-                  <span className={badge.className} aria-label={`Outcome ${badge.label}`}>
-                    {badge.label}
-                  </span>
-                  <span className="ball-over tabular">
-                    {ball.innings}:{ball.over}.{ball.ball_in_over}
-                  </span>
-                </div>
-                <div className="ball-content">
-                  <div className="ball-meta">
-                    <span>
-                      {ball.bowler} to {ball.batter}
+      <div className="ball-feed-scroll">
+        {loading && orderedBalls.length === 0 ? (
+          <div className="stack-sm" aria-busy="true">
+            <div className="skeleton skeleton-row" />
+            <div className="skeleton skeleton-row" />
+            <div className="skeleton skeleton-row" />
+          </div>
+        ) : orderedBalls.length === 0 ? (
+          <p className="empty-state">Waiting for the first delivery...</p>
+        ) : (
+          <ul className="ball-list" aria-live="polite" aria-relevant="additions">
+            {orderedBalls.map((ball, index) => {
+              const badge = ballBadge(ball);
+              return (
+                <li
+                  key={ball.seq}
+                  className={index === 0 ? "ball-item is-latest" : "ball-item"}
+                >
+                  <div className="ball-left">
+                    <span className={badge.className} aria-label={`Outcome ${badge.label}`}>
+                      {badge.label}
                     </span>
-                    <span className="seq-tag tabular">seq #{ball.seq}</span>
+                    <span className="ball-over tabular">
+                      {ball.innings}:{ball.over}.{ball.ball_in_over}
+                    </span>
                   </div>
-                  <p className="ball-comm">{ball.commentary}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  <div className="ball-content">
+                    <div className="ball-meta">
+                      <span>
+                        {ball.bowler} to {ball.batter}
+                      </span>
+                      <span className="seq-tag tabular">seq #{ball.seq}</span>
+                    </div>
+                    <p className="ball-comm">{ball.commentary}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </section>
   );
 };
